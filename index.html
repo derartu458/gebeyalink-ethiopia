@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GebeyaLink | Local Agricultural Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 pb-20">
+
+  <!-- Navbar -->
+  <header class="bg-emerald-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🌱</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">GebeyaLink</h1>
+          <p id="subtitle" class="text-xs text-emerald-100">Oromia & Ethiopia Farm Market</p>
+        </div>
+      </div>
+
+      <!-- Language Toggle -->
+      <div class="flex bg-emerald-800 rounded-lg p-1 text-xs font-semibold">
+        <button onclick="setLanguage('om')" id="lang-om" class="px-2.5 py-1 rounded transition">OM</button>
+        <button onclick="setLanguage('am')" id="lang-am" class="px-2.5 py-1 rounded transition">አማ</button>
+        <button onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1 rounded transition bg-white text-emerald-800">EN</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-1 text-sm font-medium border-t border-emerald-600/50">
+      <button onclick="switchTab('prices')" id="tab-prices" class="py-2.5 px-3 border-b-2 border-white text-white transition">Live Prices</button>
+      <button onclick="switchTab('listings')" id="tab-listings" class="py-2.5 px-3 border-b-2 border-transparent text-emerald-100 hover:text-white transition">Farmer Listings</button>
+      <button onclick="switchTab('demands')" id="tab-demands" class="py-2.5 px-3 border-b-2 border-transparent text-emerald-100 hover:text-white transition">Buyer Alerts</button>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- Quick Action Banner -->
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 id="banner-title" class="font-bold text-emerald-900 text-base">Direct Farm-to-Buyer Connection</h2>
+        <p id="banner-desc" class="text-sm text-emerald-700">Avoid unfair middlemen. Check daily market prices and trade directly.</p>
+      </div>
+      <button onclick="openModal()" id="btn-post-harvest" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-sm whitespace-nowrap transition">
+        + Post Harvest
+      </button>
+    </div>
+
+    <!-- SECTION 1: LIVE CROP PRICE BOARD -->
+    <section id="section-prices">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h3 id="heading-prices" class="text-lg font-bold text-stone-800">Daily Crop Prices (ETB / kg or Quintal)</h3>
+        <select id="market-filter" onchange="renderPrices()" class="bg-white border border-stone-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="All">All Markets</option>
+          <option value="Chiro">Chiro</option>
+          <option value="Harar">Harar</option>
+          <option value="Adama">Adama</option>
+          <option value="Addis Ababa">Addis Ababa</option>
+        </select>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-stone-100 text-stone-600 uppercase text-xs">
+            <tr>
+              <th class="px-4 py-3" id="th-crop">Crop</th>
+              <th class="px-4 py-3" id="th-market">Market</th>
+              <th class="px-4 py-3" id="th-price">Price (ETB)</th>
+              <th class="px-4 py-3" id="th-trend">Trend</th>
+            </tr>
+          </thead>
+          <tbody id="price-table-body" class="divide-y divide-stone-100"></tbody>
+        </table>
+      </div>
+      <p id="price-note" class="text-xs text-stone-500 mt-2">Sample data for MVP testing • Updated today</p>
+    </section>
+
+    <!-- SECTION 2: DIRECT FARMER LISTINGS -->
+    <section id="section-listings" class="hidden">
+      <h3 id="heading-listings" class="text-lg font-bold text-stone-800 mb-4">Fresh From Farmers</h3>
+      <div id="listings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- SECTION 3: BUYER DEMAND ALERTS -->
+    <section id="section-demands" class="hidden">
+      <h3 id="heading-demands" class="text-lg font-bold text-stone-800 mb-4">Bulk Buyer Requests</h3>
+      <div id="demands-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Post Harvest Modal -->
+  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-stone-800">Post Your Harvest</h3>
+        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-600 text-2xl leading-none">&times;</button>
+      </div>
+      <form id="harvest-form" onsubmit="addListing(event)" class="space-y-3 text-sm">
+        <div>
+          <label id="lbl-farmer" class="block font-medium mb-1">Your Name</label>
+          <input required id="inp-farmer" type="text" placeholder="e.g. Dawit Bekele" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label id="lbl-crop" class="block font-medium mb-1">Crop / Product</label>
+          <input required id="inp-crop" type="text" placeholder="e.g. Red Onion / Qullubbii" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="lbl-qty" class="block font-medium mb-1">Quantity</label>
+            <input required id="inp-qty" type="text" placeholder="e.g. 15 Quintals" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label id="lbl-price" class="block font-medium mb-1">Price (ETB)</label>
+            <input required id="inp-price" type="text" placeholder="e.g. 65 ETB/kg" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="lbl-loc" class="block font-medium mb-1">Location</label>
+            <select id="inp-loc" class="w-full border border-stone-300 rounded-lg px-3 py-2 bg-white">
+              <option value="Chiro">Chiro</option>
+              <option value="Harar">Harar</option>
+              <option value="Adama">Adama</option>
+              <option value="Addis Ababa">Addis Ababa</option>
+            </select>
+          </div>
+          <div>
+            <label id="lbl-phone" class="block font-medium mb-1">Phone Number</label>
+            <input required id="inp-phone" type="tel" placeholder="+251911000000" class="w-full border border-stone-300 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <button type="submit" id="btn-submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg mt-2 transition">
+          Publish Listing
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- Translations (EN, OM, AM) ---
+    const translations = {
+      en: {
+        subtitle: "Oromia & Ethiopia Farm Market",
+        tabPrices: "Live Prices",
+        tabListings: "Farmer Listings",
+        tabDemands: "Buyer Alerts",
+        bannerTitle: "Direct Farm-to-Buyer Connection",
+        bannerDesc: "Avoid unfair middlemen. Check daily market prices and trade directly.",
+        btnPost: "+ Post Harvest",
+        headingPrices: "Daily Crop Prices (ETB)",
+        allMarkets: "All Markets",
+        thCrop: "Crop", thMarket: "Market", thPrice: "Price (ETB)", thTrend: "Trend",
+        headingListings: "Fresh From Farmers",
+        headingDemands: "Bulk Buyer Requests",
+        btnCall: "Call",
+        btnTelegram: "Telegram",
+        modalTitle: "Post Your Harvest",
+        lblFarmer: "Your Name", lblCrop: "Crop / Product", lblQty: "Quantity",
+        lblPrice: "Price (ETB)", lblLoc: "Location", lblPhone: "Phone Number",
+        btnSubmit: "Publish Listing",
+        needed: "Needed",
+        priceNote: "Sample data for MVP testing • Updated today"
+      },
+      om: {
+        subtitle: "Gabaa Qonnaa Oromiyaa fi Itoophiyaa",
+        tabPrices: "Gatii Guyyuu",
+        tabListings: "Oomisha Qonnaan Bultootaa",
+        tabDemands: "Gaaffii Bitattootaa",
+        bannerTitle: "Wal-qunnamtii Kallattii Qonnaan Bulaa fi Bitataa",
+        bannerDesc: "Daldalaa gidduu jiru irraa baraarami. Gatii guyyuu ilaali, kallattiin gurguri.",
+        btnPost: "+ Oomisha Galchi",
+        headingPrices: "Gatii Midhaanii Guyyuu (ETB)",
+        allMarkets: "Gabaa Hunda",
+        thCrop: "Midhaan", thMarket: "Gabaa", thPrice: "Gatii (ETB)", thTrend: "Haala",
+        headingListings: "Oomisha Haaraa Qonnaan Bultoota Irraa",
+        headingDemands: "Bitattoota Jumlaan Barbaadan",
+        btnCall: "Bilbili",
+        btnTelegram: "Telegram",
+        modalTitle: "Oomisha Kee Galchi",
+        lblFarmer: "Maqaa Kee", lblCrop: "Gosa Oomishaa", lblQty: "Baay'ina",
+        lblPrice: "Gatii (ETB)", lblLoc: "Bakka", lblPhone: "Lakkoofsa Bilbilaa",
+        btnSubmit: "Galmeessi",
+        needed: "Kan Barbaadamu",
+        priceNote: "Odeeffannoo fakkeenyaa qophii MVP tiif • Har'a haaromfame"
+      },
+      am: {
+        subtitle: "የኦሮሚያ እና የኢትዮጵያ የግብርና ገበያ",
+        tabPrices: "የቀን ዋጋ",
+        tabListings: "የገበሬዎች ምርት",
+        tabDemands: "የገዢዎች ጥያቄ",
+        bannerTitle: "ቀጥተኛ የገበሬ እና የገዢ ግንኙነት",
+        bannerDesc: "ያልተገባ ደላላን ያስወግዱ። የቀን ገበያ ዋጋን ይመልከቱ፣ በቀጥታ ይሽጡ።",
+        btnPost: "+ ምርት ያስገቡ",
+        headingPrices: "የቀን የሰብል ዋጋ (ብር)",
+        allMarkets: "ሁሉም ገበያዎች",
+        thCrop: "ሰብል", thMarket: "ገበያ", thPrice: "ዋጋ (ብር)", thTrend: "ሁኔታ",
+        headingListings: "ትኩስ ምርቶች ከገበሬዎች",
+        headingDemands: "በጅምላ የሚፈልጉ ገዢዎች",
+        btnCall: "ይደውሉ",
+        btnTelegram: "ቴሌግራም",
+        modalTitle: "ምርትዎን ያስገቡ",
+        lblFarmer: "ስምዎ", lblCrop: "የምርት አይነት", lblQty: "መጠን",
+        lblPrice: "ዋጋ (ብር)", lblLoc: "ቦታ", lblPhone: "ስልክ ቁጥር",
+        btnSubmit: "ምርት ልቀቅ",
+        needed: "የሚፈለገው",
+        priceNote: "ለሙከራ የተዘጋጀ መረጃ • ዛሬ የታደሰ"
+      }
+    };
+
+    let currentLang = 'en';
+
+    // --- Sample Data ---
+    const priceData = [
+      { crop: "Coffee (Buna / ቡና)", market: "Chiro", price: "480 ETB / kg", trend: "up" },
+      { crop: "Coffee (Buna / ቡና)", market: "Harar", price: "510 ETB / kg", trend: "up" },
+      { crop: "Maize (Boqqolloo / በቆሎ)", market: "Chiro", price: "4,200 ETB / Qtl", trend: "stable" },
+      { crop: "Maize (Boqqolloo / በቆሎ)", market: "Adama", price: "4,450 ETB / Qtl", trend: "up" },
+      { crop: "Red Onion (Qullubbii / ቀይ ሽንኩርት)", market: "Adama", price: "68 ETB / kg", trend: "down" },
+      { crop: "Red Onion (Qullubbii / ቀይ ሽንኩርት)", market: "Addis Ababa", price: "82 ETB / kg", trend: "up" },
+      { crop: "Teff (Xaafii / ጤፍ)", market: "Addis Ababa", price: "12,500 ETB / Qtl", trend: "stable" },
+      { crop: "Khat (Jimaa / ጫት)", market: "Chiro", price: "650 ETB / kg", trend: "up" }
+    ];
+
+    const listingsData = [
+      {
+        farmer: "Tolaa Gammachuu",
+        crop: "Coffee Beans (Buna)",
+        qty: "12 Quintals",
+        price: "475 ETB/kg",
+        location: "Chiro",
+        phone: "+251911223344",
+        emoji: "☕"
+      },
+      {
+        farmer: "Almaz Desta",
+        crop: "Fresh Red Onions",
+        qty: "25 Quintals",
+        price: "65 ETB/kg",
+        location: "Adama",
+        phone: "+251922334455",
+        emoji: "🧅"
+      },
+      {
+        farmer: "Haji Ibrahim",
+        crop: "Organic Maize",
+        qty: "40 Quintals",
+        price: "4,100 ETB/Qtl",
+        location: "Harar",
+        phone: "+251933445566",
+        emoji: "🌽"
+      }
+    ];
+
+    const demandsData = [
+      {
+        buyer: "Chiro Green Hotel",
+        item: "Red Onion & Tomatoes",
+        qty: "500 kg / week",
+        location: "Chiro",
+        phone: "+251944556677"
+      },
+      {
+        buyer: "Bole Wholesalers PLC",
+        item: "White Teff (Xaafii Adii)",
+        qty: "100 Quintals",
+        location: "Addis Ababa",
+        phone: "+251955667788"
+      }
+    ];
+
+    // --- UI Functions ---
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = translations[lang];
+
+      // Update active button style
+      ['en', 'om', 'am'].forEach(l => {
+        const btn = document.getElementById(`lang-${l}`);
+        if (l === lang) {
+          btn.className = "px-2.5 py-1 rounded transition bg-white text-emerald-800";
+        } else {
+          btn.className = "px-2.5 py-1 rounded transition text-emerald-100 hover:text-white";
+        }
+      });
+
+      document.getElementById('subtitle').textContent = t.subtitle;
+      document.getElementById('tab-prices').textContent = t.tabPrices;
+      document.getElementById('tab-listings').textContent = t.tabListings;
+      document.getElementById('tab-demands').textContent = t.tabDemands;
+      document.getElementById('banner-title').textContent = t.bannerTitle;
+      document.getElementById('banner-desc').textContent = t.bannerDesc;
+      document.getElementById('btn-post-harvest').textContent = t.btnPost;
+      document.getElementById('heading-prices').textContent = t.headingPrices;
+      document.getElementById('market-filter').options[0].text = t.allMarkets;
+      document.getElementById('th-crop').textContent = t.thCrop;
+      document.getElementById('th-market').textContent = t.thMarket;
+      document.getElementById('th-price').textContent = t.thPrice;
+      document.getElementById('th-trend').textContent = t.thTrend;
+      document.getElementById('heading-listings').textContent = t.headingListings;
+      document.getElementById('heading-demands').textContent = t.headingDemands;
+      document.getElementById('price-note').textContent = t.priceNote;
+
+      // Modal translations
+      document.getElementById('modal-title').textContent = t.modalTitle;
+      document.getElementById('lbl-farmer').textContent = t.lblFarmer;
+      document.getElementById('lbl-crop').textContent = t.lblCrop;
+      document.getElementById('lbl-qty').textContent = t.lblQty;
+      document.getElementById('lbl-price').textContent = t.lblPrice;
+      document.getElementById('lbl-loc').textContent = t.lblLoc;
+      document.getElementById('lbl-phone').textContent = t.lblPhone;
+      document.getElementById('btn-submit').textContent = t.btnSubmit;
+
+      renderListings();
+      renderDemands();
+    }
+
+    function switchTab(tab) {
+      ['prices', 'listings', 'demands'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = "py-2.5 px-3 border-b-2 border-white text-white transition";
+        } else {
+          btn.className = "py-2.5 px-3 border-b-2 border-transparent text-emerald-100 hover:text-white transition";
+        }
+      });
+    }
+
+    function renderPrices() {
+      const filter = document.getElementById('market-filter').value;
+      const tbody = document.getElementById('price-table-body');
+      const filtered = filter === 'All' ? priceData : priceData.filter(p => p.market === filter);
+
+      tbody.innerHTML = filtered.map(item => {
+        const badge = item.trend === 'up'
+          ? '<span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full text-xs font-semibold">▲ Rising</span>'
+          : item.trend === 'down'
+          ? '<span class="text-red-700 bg-red-100 px-2 py-0.5 rounded-full text-xs font-semibold">▼ Falling</span>'
+          : '<span class="text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full text-xs font-semibold">• Stable</span>';
+        return `
+          <tr class="hover:bg-stone-50">
+            <td class="px-4 py-3 font-medium text-stone-900">${item.crop}</td>
+            <td class="px-4 py-3 text-stone-600">${item.market}</td>
+            <td class="px-4 py-3 font-bold text-emerald-800">${item.price}</td>
+            <td class="px-4 py-3">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderListings() {
+      const t = translations[currentLang];
+      const grid = document.getElementById('listings-grid');
+      grid.innerHTML = listingsData.map(item => `
+        <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between mb-2">
+              <div class="text-3xl">${item.emoji || '🌾'}</div>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full">📍 ${item.location}</span>
+            </div>
+            <h4 class="font-bold text-stone-900 text-base">${item.crop}</h4>
+            <p class="text-sm text-stone-500 mb-3">${item.farmer}</p>
+            <div class="flex justify-between text-sm bg-stone-50 rounded-lg p-2.5 mb-4">
+              <span class="text-stone-600">${item.qty}</span>
+              <span class="font-bold text-emerald-700">${item.price}</span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <a href="tel:${item.phone}" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2 rounded-lg transition">📞 ${t.btnCall}</a>
+            <a href="https://t.me/${item.phone.replace('+', '')}" target="_blank" class="flex-1 text-center bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold py-2 rounded-lg transition">✈️ ${t.btnTelegram}</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDemands() {
+      const t = translations[currentLang];
+      const grid = document.getElementById('demands-grid');
+      grid.innerHTML = demandsData.map(item => `
+        <div class="bg-white rounded-xl border-l-4 border-amber-500 border border-stone-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start mb-2">
+            <h4 class="font-bold text-stone-900">${item.buyer}</h4>
+            <span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">📍 ${item.location}</span>
+          </div>
+          <p class="text-sm text-stone-700 mb-1"><strong>${t.needed}:</strong> ${item.item}</p>
+          <p class="text-sm text-stone-600 mb-4">📦 ${item.qty}</p>
+          <a href="tel:${item.phone}" class="inline-block bg-stone-800 hover:bg-stone-900 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+            📞 ${t.btnCall}: ${item.phone}
+          </a>
+        </div>
+      `).join('');
+    }
+
+    function openModal() {
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+    }
+
+    function addListing(e) {
+      e.preventDefault();
+      listingsData.unshift({
+        farmer: document.getElementById('inp-farmer').value,
+        crop: document.getElementById('inp-crop').value,
+        qty: document.getElementById('inp-qty').value,
+        price: document.getElementById('inp-price').value,
+        location: document.getElementById('inp-loc').value,
+        phone: document.getElementById('inp-phone').value,
+        emoji: '🌾'
+      });
+      document.getElementById('harvest-form').reset();
+      closeModal();
+      renderListings();
+      switchTab('listings');
+    }
+
+    // Initial render
+    renderPrices();
+    renderListings();
+    renderDemands();
+  </script>
+</body>
+</html>
